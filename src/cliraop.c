@@ -206,9 +206,9 @@ int main(int argc, char *argv[]) {
 		} else if (!strcmp(argv[i],"-m")) {
 			md = argv[++i];
 		} else if (!strcmp(argv[i], "-o")) {
-			md = argv[++i];
-		} else if(!strcmp(argv[i],"-t")) {
 			am = argv[++i];
+		} else if(!strcmp(argv[i],"-t")) {
+			et = argv[++i];
 		} else if (!strcmp(argv[i], "-u")) {
 			auth = true;
 		} else if (!strcmp(argv[i],"-a")) {
@@ -337,10 +337,19 @@ int main(int argc, char *argv[]) {
 		}
 
 		if (status == PLAYING && raopcl_accept_frames(raopcl)) {
-			n = read(infile, buf, DEFAULT_FRAMES_PER_CHUNK * 4);
+			int r;
+
+			for (n = 0; n < DEFAULT_FRAMES_PER_CHUNK * 4; n += r) {
+				r = read(infile, buf + n, DEFAULT_FRAMES_PER_CHUNK * 4 - n);
+				if (r <= 0) break;
+			}
+
 			if (!n)	continue;
+
 			raopcl_send_chunk(raopcl, buf, n / 4, &playtime);
 			frames += n / 4;
+		} else {
+			usleep(8000);
 		}
 
 		if (interactive && kbhit()) {

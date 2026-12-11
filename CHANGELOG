@@ -1,5 +1,11 @@
+2026-11-12
+ - incomplete read in cliraop (credits @LanceSandino)
+ - teardown incorrect backporting
+ - connection would crash if CSeq misses (should not... credits @LanceSandino)
+ - cliraop -t and -o assigned wrong variable (credits @buzzer)
+ 
 2026-10-28 
- - in flush mode workaround, pause (silence) was kept when flush done wiht seqno > 32768 (credits noahp-info)
+ - in flush mode workaround, pause (silence) was kept when flush done with seqno > 32768 (credits noahp-info)
  - in same mode, wrap-up of seqno caused sielnce again as first_seqno was not cleared (credits noahp-info)
  - fix latency truncation (credits noahp-info)
  

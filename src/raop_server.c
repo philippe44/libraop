@@ -625,10 +625,11 @@ static bool handle_rtsp(raopsr_t* ctx, int sock)
     	LOG_ERROR("[%p]: unknown/unhandled method %s", ctx, method);
 	}
 
-	// don't need to free "buf" because kd_lookup return a pointer, not a strdup
-
 	kd_add(resp, "Audio-Jack-Status", "connected; type=analog");
-	kd_add(resp, "CSeq", kd_lookup(headers, "CSeq"));
+	// Dont crash on request with no CSeq (they should...)
+	if ((buf = kd_lookup(headers, "CSeq")) != NULL) kd_add(resp, "CSeq", buf);
+
+	// don't need to free "buf" because kd_lookup return a pointer, not a strdup
 
 	if (!response) buf = http_send(sock, "RTSP/1.0 200 OK", resp);
 	else buf = http_send(sock, response, NULL);
