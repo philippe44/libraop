@@ -1,6 +1,9 @@
+2026-12-12
+ - exclusion in AirPlayPassword takes 3 parameters: am, name and hostname
+ 
 2026-11-12
  - incomplete read in cliraop (credits @LanceSandino)
- - teardown incorrect backporting
+ - teardown incorrect backporting-
  - connection would crash if CSeq misses (should not... credits @LanceSandino)
  - cliraop -t and -o assigned wrong variable (credits @buzzer)
  
