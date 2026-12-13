@@ -276,8 +276,7 @@ int main(int argc, char *argv[]) {
 	// create the raop context
 	if ((raopcl = raopcl_create(host, 0, 0, NULL, NULL, alac ? RAOP_ALAC : RAOP_PCM, DEFAULT_FRAMES_PER_CHUNK,
 								latency, crypto, auth, secret, passwd, et, md, am,
-								44100, 16, 2,
-								raopcl_float_volume(volume))) == NULL) {
+								44100, 16, 2)) == NULL) {
 		LOG_ERROR("Cannot init RAOP %p", raopcl);
 		close_platform(interactive);
 		exit(1);
@@ -293,9 +292,16 @@ int main(int argc, char *argv[]) {
 	memcpy(&player.addr.s_addr, player.hostent->h_addr_list[0], player.hostent->h_length);
 
 	// connect to player
-	if (!raopcl_connect(raopcl, player.addr, port, true)) {
-		LOG_ERROR("Cannot connect to AirPlay device %s:%hu, check firewall & port", inet_ntoa(player.addr), port);
-		goto exit;
+	switch (raopcl_connect(raopcl, player.addr, port)) {
+		case RAOP_CONNECT_FAILED:
+			LOG_ERROR("Cannot connect to AirPlay device %s:%hu, check firewall & port", inet_ntoa(player.addr), port);
+			goto exit;
+		case RAOP_NEW_CONNECTION:
+			raopcl_set_volume(raopcl, raopcl_float_volume(volume));
+			break;
+		case RAOP_ALREADY_CONNECTED:
+		default:
+			break;
 	}
 
 	latency = raopcl_latency(raopcl);
@@ -374,8 +380,13 @@ int main(int argc, char *argv[]) {
 				uint64_t now = raopcl_get_ntp(NULL);
 				uint64_t start_at = now + MS2NTP(200) - TS2NTP(latency, raopcl_sample_rate(raopcl));
 
-				// resume with a full RTSP re-handshake instead of the bare start_at
-				if (repair_resume) raopcl_repair(raopcl, true);
+				// resume with a full RTSP re-handshake instead of the bare start_at but don't send
+				// volume as we do not maintain it.
+				if (repair_resume) {
+					raopcl_repair(raopcl);
+					float volume = raopcl_get_volume(raopcl);
+					LOG_INFO("Repaired session with volume: %f", volume);
+				}
 
 				status = PLAYING;
 				raopcl_start_at(raopcl, start_at);

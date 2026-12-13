@@ -149,7 +149,6 @@ typedef struct raopcl_s {
 		uint8_t *buffer;
 	} backlog[MAX_BACKLOG];
 	// int ajstatus, ajtype;
-	float volume;
 	aes_context ctx;
 	int size_in_aex;
 	bool encrypt;
@@ -665,7 +664,7 @@ struct raopcl_s *raopcl_create(struct in_addr host, uint16_t port_base, uint16_t
 							   raop_codec_t codec, int chunk_len, int latency_frames,
 							   raop_crypto_t crypto, bool auth, char *secret, char* passwd,
 							   char *et, char *md, char const *am, 
-							   int sample_rate, int sample_size, int channels, float volume)
+							   int sample_rate, int sample_size, int channels)
 {
 	raopcl_data_t *raopcld;
 
@@ -684,7 +683,6 @@ struct raopcl_s *raopcl_create(struct in_addr host, uint16_t port_base, uint16_t
 	raopcld->sample_rate = sample_rate;
 	raopcld->sample_size = sample_size;
 	raopcld->channels = channels;
-	raopcld->volume = volume;
 	raopcld->codec = codec;
 	raopcld->crypto = crypto;
 	raopcld->auth = auth;
@@ -765,13 +763,25 @@ bool raopcl_set_volume(struct raopcl_s *p, float vol)
 
 	if ((vol < -30 || vol > 0) && vol != -144.0) return false;
 
-	p->volume = vol;
-
-	if (!p->rtspcl || p->state < RAOP_FLUSHED) return true;
+	if (!p->rtspcl || p->state < RAOP_FLUSHED) return false;
 
 	sprintf(a, "volume: %f\r\n", vol);
 
 	return rtspcl_set_parameter(p->rtspcl, a);
+}
+
+/*----------------------------------------------------------------------------*/
+float raopcl_get_volume(struct raopcl_s* p) {
+	char* body = NULL;
+	float volume = -1;
+
+	if (!p || !p->rtspcl || p->state < RAOP_FLUSHED) return 1;
+
+	if (rtspcl_get_parameter(p->rtspcl, "volume\r\n", &body, NULL) && body && sscanf(body, " volume: %f", &volume) == 1);
+
+	if (body) free(body);
+
+	return volume;
 }
 
 /*----------------------------------------------------------------------------*/
@@ -965,7 +975,7 @@ static bool raopcl_analyse_setup(struct raopcl_s *p, key_data_t *setup_kd)
 }
 
 /*----------------------------------------------------------------------------*/
-bool raopcl_connect(struct raopcl_s *p, struct in_addr peer, uint16_t destport, bool set_volume)
+raop_connect_t raopcl_connect(struct raopcl_s *p, struct in_addr peer, uint16_t destport)
 {
 	struct {
 		uint32_t sid;
@@ -981,10 +991,11 @@ bool raopcl_connect(struct raopcl_s *p, struct in_addr peer, uint16_t destport, 
 		uint16_t count, offset;
 	} port = { 0 };
 
-	if (!p) return false;
+	if (!p) return RAOP_ALREADY_CONNECTED;
 
+	// if we are already connected, don't do anythign an ignore volume 
 	if (p->state >= RAOP_FLUSHING) return true;
-
+	
 	kd[0].key = NULL;
 	port.offset = rand() % p->port_range;
 
@@ -1094,20 +1105,15 @@ bool raopcl_connect(struct raopcl_s *p, struct in_addr peer, uint16_t destport, 
 	if (p->state == RAOP_DOWN) p->state = RAOP_FLUSHED;
 	pthread_mutex_unlock(&p->mutex);
 
-	if (set_volume) {
-		LOG_INFO("[%p]: setting volume as part of connect %.2f", p, p->volume);
-		raopcl_set_volume(p, p->volume);
-	}
-
 	if (sac) free(sac);
-	return true;
+	return RAOP_NEW_CONNECTION;
 
  erexit:
 	if (sac) free(sac);
 	kd_free(kd);
 	_raopcl_disconnect(p, true);
 
-	return false;
+	return RAOP_CONNECT_FAILED;
 }
 
 /*----------------------------------------------------------------------------*/
@@ -1166,7 +1172,7 @@ bool raopcl_disconnect(struct raopcl_s *p)
 }
 
 /*----------------------------------------------------------------------------*/
-bool raopcl_repair(struct raopcl_s *p, bool set_volume)
+bool raopcl_repair(struct raopcl_s *p)
 {
 	bool rc = true;
 
@@ -1184,7 +1190,7 @@ bool raopcl_repair(struct raopcl_s *p, bool set_volume)
 	rc &= rtspcl_remove_all_exthds(p->rtspcl);
 
 	// this will put us again in FLUSHED state
-	rc &= raopcl_connect(p, p->peer_addr, p->rtsp_port, set_volume);
+	rc &= raopcl_connect(p, p->peer_addr, p->rtsp_port);
 
 	return rc;
 }

@@ -295,6 +295,12 @@ bool rtspcl_set_parameter(struct rtspcl_s *p, char *param) {
 }
 
 /*----------------------------------------------------------------------------*/
+bool rtspcl_get_parameter(struct rtspcl_s* p, char* param, char** body, size_t* len) {
+	if (!p) return false;
+	return exec_request(p, "GET_PARAMETER", "text/parameters", param, 0, 1, NULL, NULL, body, len, NULL);
+}
+
+/*----------------------------------------------------------------------------*/
 bool rtspcl_set_artwork(struct rtspcl_s *p, uint32_t timestamp, char *content_type, int size, char *image) {
 	if (!p) return false;
 
