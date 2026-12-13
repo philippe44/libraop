@@ -118,6 +118,12 @@ typedef struct {
 	uint32_t ssrc;
 } __attribute__ ((packed)) rtp_audio_pkt_t;
 
+typedef enum {
+	RAOP_CONNECT_FAILED = 0,
+	RAOP_ALREADY_CONNECTED,
+	RAOP_NEW_CONNECTION
+} raop_connect_t;
+
 uint64_t raopcl_get_ntp(struct ntp_s* ntp);
 
 // if volume < -30 and not -144 or volume > 0, then not "initial set volume" will be done
@@ -126,11 +132,11 @@ struct raopcl_s *raopcl_create(struct in_addr host, uint16_t port_base, uint16_t
 							   raop_codec_t codec, int frame_len, int latency_frames,
 							   raop_crypto_t crypto, bool auth, char *secret, char *passwd,
 							   char *et, char *md, char const* am,
-							   int sample_rate, int sample_size, int channels, float volume);
+							   int sample_rate, int sample_size, int channels);
 
 bool	raopcl_destroy(struct raopcl_s *p);
-bool	raopcl_connect(struct raopcl_s *p, struct in_addr host, uint16_t destport, bool set_volume);
-bool 	raopcl_repair(struct raopcl_s *p, bool set_volume);
+raop_connect_t raopcl_connect(struct raopcl_s *p, struct in_addr host, uint16_t destport);
+bool 	raopcl_repair(struct raopcl_s *p);
 bool 	raopcl_disconnect(struct raopcl_s *p);
 bool    raopcl_flush(struct raopcl_s *p);
 bool 	raopcl_keepalive(struct raopcl_s *p);
@@ -139,6 +145,7 @@ bool 	 raopcl_set_progress(struct raopcl_s *p, uint64_t elapsed, uint64_t end);
 bool 	 raopcl_set_progress_ms(struct raopcl_s *p, uint32_t elapsed, uint32_t duration);
 uint64_t raopcl_get_progress_ms(struct raopcl_s* p);
 bool 	 raopcl_set_volume(struct raopcl_s *p, float vol);
+float	 raopcl_get_volume(struct raopcl_s* p);
 float 	 raopcl_float_volume(int vol);
 bool 	 raopcl_set_daap(struct raopcl_s *p, int count, ...);
 bool 	 raopcl_set_artwork(struct raopcl_s *p, char *content_type, int size, char *image);
