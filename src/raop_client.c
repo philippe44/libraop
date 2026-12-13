@@ -773,13 +773,14 @@ bool raopcl_set_volume(struct raopcl_s *p, float vol)
 /*----------------------------------------------------------------------------*/
 float raopcl_get_volume(struct raopcl_s* p) {
 	char* body = NULL;
-	float volume = -1;
+	float volume = 1;
 
 	if (!p || !p->rtspcl || p->state < RAOP_FLUSHED) return 1;
 
-	if (rtspcl_get_parameter(p->rtspcl, "volume\r\n", &body, NULL) && body && sscanf(body, " volume: %f", &volume) == 1);
-
-	if (body) free(body);
+	if (rtspcl_get_parameter(p->rtspcl, "volume\r\n", &body, NULL) && body) {
+		sscanf(body, " volume: %f", &volume);
+		free(body);
+	}
 
 	return volume;
 }
@@ -991,10 +992,10 @@ raop_connect_t raopcl_connect(struct raopcl_s *p, struct in_addr peer, uint16_t 
 		uint16_t count, offset;
 	} port = { 0 };
 
-	if (!p) return RAOP_ALREADY_CONNECTED;
+	if (!p) return RAOP_CONNECT_FAILED;
 
 	// if we are already connected, don't do anythign an ignore volume 
-	if (p->state >= RAOP_FLUSHING) return true;
+	if (p->state >= RAOP_FLUSHING) return RAOP_ALREADY_CONNECTED;
 	
 	kd[0].key = NULL;
 	port.offset = rand() % p->port_range;
@@ -1190,7 +1191,7 @@ bool raopcl_repair(struct raopcl_s *p)
 	rc &= rtspcl_remove_all_exthds(p->rtspcl);
 
 	// this will put us again in FLUSHED state
-	rc &= raopcl_connect(p, p->peer_addr, p->rtsp_port);
+	rc &= raopcl_connect(p, p->peer_addr, p->rtsp_port) != RAOP_CONNECT_FAILED;
 
 	return rc;
 }

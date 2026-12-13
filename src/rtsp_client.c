@@ -295,7 +295,7 @@ bool rtspcl_set_parameter(struct rtspcl_s *p, char *param) {
 }
 
 /*----------------------------------------------------------------------------*/
-bool rtspcl_get_parameter(struct rtspcl_s* p, char* param, char** body, size_t* len) {
+bool rtspcl_get_parameter(struct rtspcl_s* p, char* param, char** body, int* len) {
 	if (!p) return false;
 	return exec_request(p, "GET_PARAMETER", "text/parameters", param, 0, 1, NULL, NULL, body, len, NULL);
 }
