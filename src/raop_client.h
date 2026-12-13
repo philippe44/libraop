@@ -126,7 +126,6 @@ typedef enum {
 
 uint64_t raopcl_get_ntp(struct ntp_s* ntp);
 
-// if volume < -30 and not -144 or volume > 0, then not "initial set volume" will be done
 struct raopcl_s *raopcl_create(struct in_addr host, uint16_t port_base, uint16_t port_range,
 							   char *DACP_id, char *active_remote,
 							   raop_codec_t codec, int frame_len, int latency_frames,
