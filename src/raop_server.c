@@ -428,6 +428,9 @@ static bool handle_rtsp(raopsr_t* ctx, int sock)
 
 		LOG_INFO("[%p]: challenge %s", ctx, buf);
 
+		// just in case some stmart ass tries to overflow
+		if (strlen(buf) > 24) buf[24] = '\0';
+
 		// need to pad the base64 string as apple device don't
 		base64_pad(buf, &buf_pad);
 
@@ -490,8 +493,8 @@ static bool handle_rtsp(raopsr_t* ctx, int sock)
 		}
 
 		// on announce, search remote
-		if ((buf = kd_lookup(headers, "DACP-ID")) != NULL) strcpy(ctx->active_remote.DACPid, buf);
-		if ((buf = kd_lookup(headers, "Active-Remote")) != NULL) strcpy(ctx->active_remote.id, buf);
+		if ((buf = kd_lookup(headers, "DACP-ID")) != NULL) snprintf(ctx->active_remote.DACPid, sizeof(ctx->active_remote.DACPid), "%s", buf);
+		if ((buf = kd_lookup(headers, "Active-Remote")) != NULL)  snprintf(ctx->active_remote.id, sizeof(ctx->active_remote.id), "%s", buf);
 
 		ctx->active_remote.handle = mdnssd_init(false, ctx->host, true);
 		pthread_create(&ctx->search_thread, NULL, &search_remote, ctx);
@@ -751,7 +754,8 @@ static char *rsa_apply(unsigned char *input, int inlen, int *outlen, int mode) {
 
 /*----------------------------------------------------------------------------*/
 static int  base64_pad(char *src, char **padded) {
-	int n = strlen(src) + strlen(src) % 4;
+	int n = (strlen(src) + 3) & ~3;
+
 
 	*padded = malloc(n + 1);
 	memset(*padded, '=', n);
