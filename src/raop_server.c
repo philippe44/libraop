@@ -434,7 +434,8 @@ static bool handle_rtsp(raopsr_t* ctx, int sock)
 		// need to pad the base64 string as apple device don't
 		base64_pad(buf, &buf_pad);
 
-		p = data + min(base64_decode(buf_pad, data), 32-10);
+		int len = base64_decode(buf_pad, data);
+		p = data + max(len, 0);
 		p = (char*) memcpy(p, &ctx->host, 4) + 4;
 		p = (char*) memcpy(p, ctx->mac, 6) + 6;
 		memset(p, 0, 32 - (p - data));
