@@ -1,3 +1,6 @@
+2026-12-15
+ - some overflow fixes (credits @jessielearned)
+ 
 2026-12-13: API change
  - libraop does not hold anymore player's volume to avoid duplication and misalignement. The user must maintain it on his own
  - adding raopcl_get_volume to allow retrieval of existing RAOP volume
