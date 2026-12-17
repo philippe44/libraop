@@ -428,7 +428,7 @@ static bool handle_rtsp(raopsr_t* ctx, int sock)
 
 		LOG_INFO("[%p]: challenge %s", ctx, buf);
 
-		// just in case some stmart ass tries to overflow
+		// just in case some smart ass tries to overflow
 		if (strlen(buf) > 24) buf[24] = '\0';
 
 		// need to pad the base64 string as apple device don't
@@ -494,8 +494,8 @@ static bool handle_rtsp(raopsr_t* ctx, int sock)
 		}
 
 		// on announce, search remote
-		if ((buf = kd_lookup(headers, "DACP-ID")) != NULL) snprintf(ctx->active_remote.DACPid, sizeof(ctx->active_remote.DACPid), "%s", buf);
-		if ((buf = kd_lookup(headers, "Active-Remote")) != NULL)  snprintf(ctx->active_remote.id, sizeof(ctx->active_remote.id), "%s", buf);
+		if ((buf = kd_lookup(headers, "DACP-ID")) != NULL) strlcpy_x(ctx->active_remote.DACPid, buf, sizeof(ctx->active_remote.DACPid));
+		if ((buf = kd_lookup(headers, "Active-Remote")) != NULL)  strlcpy_x(ctx->active_remote.id, buf, sizeof(ctx->active_remote.id));
 
 		ctx->active_remote.handle = mdnssd_init(false, ctx->host, true);
 		pthread_create(&ctx->search_thread, NULL, &search_remote, ctx);
